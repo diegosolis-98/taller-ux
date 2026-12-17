@@ -3,18 +3,240 @@
 <head>
     <meta charset="UTF-8">
     <title>App Notas</title>
+    <style>
+        :root {
+    --fondo: #ffffff;
+    --texto: #1f2937;
+    --principal: #1d4ed8;
+    --error: #b91c1c;
+    --exito: #166534;
+    --espacio: 16px;
+    }
+
+    * {
+    box-sizing: border-box;
+    }
+
+    body {
+    font-family: Arial, sans-serif;
+    background: var(--fondo);
+    color: var(--texto);
+    max-width: 650px;
+    margin: 30px auto;
+    padding: var(--espacio);
+    line-height: 1.5;
+    }
+
+    h1 {
+    margin-bottom: var(--espacio);
+    }
+
+    label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: bold;
+    }
+
+    input {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px;
+    margin-bottom: var(--espacio);
+    border: 1px solid var(--texto);
+    border-radius: 4px;
+    font-size: 16px;
+    }
+
+    button {
+    min-height: 44px;
+    padding: 10px 16px;
+    margin: 4px;
+    border: none;
+    border-radius: 4px;
+    background: var(--principal);
+    color: white;
+    font-size: 16px;
+    cursor: pointer;
+    }
+
+    button:focus-visible,
+    input:focus-visible {
+    outline: 3px solid #b45309;
+    outline-offset: 3px;
+    }
+
+    button:hover {
+    background: #1e40af;
+    }
+
+    .eliminar {
+    background: var(--error);
+    }
+
+    .eliminar:hover {
+    background: #991b1b;
+    }
+
+    #lista li {
+    margin-bottom: var(--espacio);
+    overflow-wrap: anywhere;
+    }
+
+    .nota-contenido {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--espacio);
+    }
+
+    #mensaje {
+    min-height: 24px;
+    font-weight: bold;
+    }
+
+    .error {
+    color: var(--error);
+    }
+
+    .exito {
+    color: var(--exito);
+    }
+
+    #deshacer {
+    display: none;
+    }
+
+    </style>
 </head>
 <body>
-    <h1>Mis notas</h1>
-    <input id="nota" placeholder="Escribe una nota">
-    <button onclick="agregar()">Agregar</button>
-    <ul id="lista"></ul>
+    <main class="contenedor">
+        <h1>Mis notas</h1>
+
+        <div class="formulario">
+            <label for="nota">Escribe tu nota:</label>
+
+            <input
+                type="number"
+                id="nota"
+                min="0"
+                max="20"
+                placeholder="Ejemplo: (0-20)"
+                aria-describedby="mensaje"
+            >
+
+            <button type="button" onclick="agregar()">
+                Agregar nota
+            </button>
+        </div>
+
+        <p id="mensaje" role="status" aria-live="polite"></p>
+
+        <h2>Lista de notas</h2>
+        <ul id="lista"></ul>
+
+        <button type="button" id="deshacer" onclick="deshacer()">
+            Deshacer eliminación
+        </button>
+    </main>
+
     <script>
-        function agregar() {
-        const texto = document.getElementById("nota").value;
+        const entrada = document.getElementById("nota");
+        const lista = document.getElementById("lista");
+        const mensaje = document.getElementById("mensaje");
+        const botonDeshacer = document.getElementById("deshacer");
+
+        let eliminadas = [];
+
+        function mostrarMensaje(texto, tipo) {
+            mensaje.textContent = texto;
+            mensaje.className = tipo;
+        }
+
+    function agregar() {
+        const texto = entrada.value.trim();
+        const valor = Number(texto);
+
+        if (texto === "") {
+            mostrarMensaje("Ingresa una nota.", "error");
+            entrada.focus();
+            return;
+         }
+
+        if (!Number.isFinite(valor) || valor < 0 || valor > 20) {
+         mostrarMensaje("La nota debe estar entre 0 y 20.", "error");
+         entrada.focus();
+         return;
+        }
+
         const item = document.createElement("li");
-        item.textContent = texto;
-        document.getElementById("lista").appendChild(item);
+        const contenido = document.createElement("span");
+        const botonEliminar = document.createElement("button");
+
+        contenido.textContent = valor;
+
+        botonEliminar.textContent = "Eliminar";
+        botonEliminar.className = "eliminar";
+        botonEliminar.type = "button";
+
+        botonEliminar.setAttribute(
+            "aria-label",
+            "Eliminar nota: " + valor
+        );
+
+        botonEliminar.addEventListener("click", function () {
+         eliminar(item);
+        });
+
+        const grupo = document.createElement("div");
+        grupo.className = "nota-contenido";
+
+        grupo.appendChild(contenido);
+        grupo.appendChild(botonEliminar);
+
+        item.appendChild(grupo);
+        lista.appendChild(item);
+
+        entrada.value = "";
+
+        mostrarMensaje("Nota agregada correctamente.", "exito");
+        entrada.focus();
+    }
+
+        function eliminar(item) {
+            const indice = Array.from(lista.children).indexOf(item);
+
+            eliminadas.push({
+                elemento: item,
+                indice: indice
+            });
+
+            item.remove();
+
+            botonDeshacer.style.display = "inline-block";
+
+            mostrarMensaje("Nota eliminada. Puedes deshacer esta acción.", "exito");
+            botonDeshacer.focus();
+        }
+
+        function deshacer() {
+            if (eliminadas.length === 0) {
+                return;
+            }
+
+            const ultima = eliminadas.pop();
+            const referencia = lista.children[ultima.indice];
+
+            if (referencia) {
+                lista.insertBefore(ultima.elemento, referencia);
+            } else {
+                lista.appendChild(ultima.elemento);
+            }
+
+            if (eliminadas.length === 0) {
+                botonDeshacer.style.display = "none";
+            }
+
+            mostrarMensaje("Eliminación deshecha correctamente.", "exito");
         }
     </script>
 </body>
